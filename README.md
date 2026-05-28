@@ -1,14 +1,14 @@
 # SGLang Observability Router
 
-An OpenAI-compatible routing proxy and benchmark harness for SGLang-style LLM serving.
+Small OpenAI-compatible proxy for running SGLang serving experiments without losing track of routes, latency, and request shape.
 
-This repo is built as a focused AI infrastructure portfolio project: it demonstrates request routing, structured request tracing, TTFT-like timing, p95/p99 latency measurement, and reproducible smoke tests before moving to a real GPU-backed SGLang deployment.
+I wanted a lightweight way to put a routing layer in front of one or more SGLang endpoints, send mixed workloads through it, and get a usable report back. The mock backend is included so the proxy and benchmark can be tested on a laptop before spending GPU time.
 
-## What It Does
+## What is here
 
-- Routes requests to short-prompt, long-prompt, or JSON-mode upstream backends.
+- Routes OpenAI-style requests to short-prompt, long-prompt, or JSON-mode upstream backends.
 - Supports `mock://` backends so the full proxy and benchmark path runs without a GPU.
-- Forwards to real OpenAI-compatible SGLang endpoints when backend URLs are HTTP URLs.
+- Forwards to real OpenAI-compatible SGLang endpoints when backend URLs use HTTP.
 - Emits route, reason, prompt size, first-byte timing, upstream latency, and gateway latency as JSON-line logs.
 - Generates benchmark reports in JSON, CSV, and Markdown.
 
@@ -21,7 +21,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Start the local mock gateway:
+Start the mock gateway:
 
 ```bash
 python -m sglang_observability_router.server \
@@ -42,7 +42,7 @@ python -m sglang_observability_router.benchmark \
   --out reports/sglang-gateway
 ```
 
-## Real SGLang Backend
+## Using a real SGLang server
 
 Run an SGLang OpenAI-compatible server separately, then point one or more routes at it:
 
@@ -55,16 +55,17 @@ python -m sglang_observability_router.server \
 
 The proxy appends `/v1/chat/completions` or `/v1/completions` to the backend URL based on the incoming request path.
 
-## Interview Narrative
+## How I use the report
 
-The project is intentionally scoped around measurable infrastructure behavior:
+The benchmark output is meant to answer a few basic questions before doing deeper profiling:
 
-- Input: OpenAI-compatible chat/completion payloads with prompt/messages, sampling parameters, streaming flag, and optional JSON response format.
-- Routing policy: JSON-mode requests go to the JSON backend; long prompts go to the long-context backend; the rest go to the short-prompt backend.
-- Metrics: TTFT-like first-byte timing, p50/p95/p99 latency, output tokens/sec, success rate, route distribution, and error cases.
-- Ownership: benchmark harness, observability layer, route policy, and reproducible run reports.
+- Which route handled each request?
+- Did long prompts or JSON-mode requests behave differently?
+- What are the p50/p95/p99 latency numbers for this workload?
+- Are failures coming from the proxy, the upstream server, or the workload itself?
+
+The current timing is first-byte based rather than true token-level TTFT. For real streaming analysis, the next step is to parse SSE chunks and record the first generated token timestamp separately.
 
 ## Example Smoke Result
 
 See [examples/smoke-summary.md](examples/smoke-summary.md).
-
