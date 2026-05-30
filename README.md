@@ -1,5 +1,7 @@
 # SGLang Observability Router
 
+[![CI](https://github.com/Gloria72/sglang-observability-router/actions/workflows/ci.yml/badge.svg)](https://github.com/Gloria72/sglang-observability-router/actions/workflows/ci.yml)
+
 Small OpenAI-compatible proxy for running SGLang serving experiments without losing track of routes, latency, and request shape.
 
 I wanted a lightweight way to put a routing layer in front of one or more SGLang endpoints, send mixed workloads through it, and get a usable report back. The mock backend is included so the proxy and benchmark can be tested on a laptop before spending GPU time.
